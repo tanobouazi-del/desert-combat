@@ -34,6 +34,28 @@
             width: 100%;
             height: 100%;
         }
+        
+        /* Forcer l'orientation paysage sur mobile */
+        @media screen and (max-width: 768px) and (orientation: portrait) {
+            body::before {
+                content: "🔄 Veuillez tourner votre appareil en mode paysage";
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.95);
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 24px;
+                text-align: center;
+                z-index: 9999;
+                padding: 20px;
+                font-family: Arial, sans-serif;
+            }
+        }
     </style>
 </head>
 <body>

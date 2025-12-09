@@ -4,7 +4,7 @@
   "description": "Jeu de tir arcade à la troisième personne dans le désert",
   "start_url": "/index.html",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "landscape-primary",
   "theme_color": "#2c1810",
   "background_color": "#2c1810",
   "icons": [

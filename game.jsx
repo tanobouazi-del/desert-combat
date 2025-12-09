@@ -12,6 +12,230 @@ function DesertShooter() {
   const [isMobile, setIsMobile] = useState(false);
   const [joystickActive, setJoystickActive] = useState(false);
   const [joystickPos, setJoystickPos] = useState({ x: 0, y: 0 });
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const audioContextRef = useRef(null);
+
+  // Initialiser le contexte audio
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !audioContextRef.current) {
+      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }, []);
+
+  // Fonction pour créer des sons synthétiques
+  const playSound = (type) => {
+    if (!soundEnabled || !audioContextRef.current) return;
+    
+    const ctx = audioContextRef.current;
+    const now = ctx.currentTime;
+    
+    try {
+      switch(type) {
+        case 'shoot': {
+          // Son de tir - court et percutant
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(800, now);
+          osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+          
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.1);
+          break;
+        }
+        
+        case 'hit': {
+          // Son d'impact - explosion courte
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
+          
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(500, now);
+          
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.2);
+          break;
+        }
+        
+        case 'kill': {
+          // Son d'élimination - plus long et satisfaisant
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc1.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(200, now);
+          osc1.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+          
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(400, now);
+          osc2.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+          
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.3);
+          osc2.stop(now + 0.3);
+          break;
+        }
+        
+        case 'damage': {
+          // Son de dégâts reçus - alerte
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.setValueAtTime(300, now + 0.05);
+          osc.frequency.setValueAtTime(400, now + 0.1);
+          
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.15);
+          break;
+        }
+        
+        case 'reload': {
+          // Son de rechargement
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.setValueAtTime(500, now + 0.1);
+          
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 0.2);
+          break;
+        }
+        
+        case 'waveComplete': {
+          // Son de vague complétée - victoire
+          const notes = [523.25, 659.25, 783.99]; // C, E, G
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            
+            gain.gain.setValueAtTime(0.2, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.3);
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.start(now + i * 0.1);
+            osc.stop(now + i * 0.1 + 0.3);
+          });
+          break;
+        }
+        
+        case 'gameOver': {
+          // Son de game over - descendant
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(100, now + 1);
+          
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(now);
+          osc.stop(now + 1);
+          break;
+        }
+      }
+    } catch (error) {
+      console.log('Erreur audio:', error);
+    }
+  };
+
+  // Musique d'ambiance en boucle
+  const playAmbientMusic = () => {
+    if (!soundEnabled || !audioContextRef.current) return;
+    
+    const ctx = audioContextRef.current;
+    const playDroneNote = () => {
+      if (!soundEnabled) return;
+      
+      const now = ctx.currentTime;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      
+      // Drone atmosphérique
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(110, now);
+      
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(165, now);
+      
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(800, now);
+      
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.05, now + 2);
+      gain.gain.setValueAtTime(0.05, now + 8);
+      gain.gain.linearRampToValueAtTime(0, now + 10);
+      
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 10);
+      osc2.stop(now + 10);
+      
+      setTimeout(playDroneNote, 10000);
+    };
+    
+    playDroneNote();
+  };
 
   useEffect(() => {
     setIsMobile('ontouchstart' in window || navigator.maxTouchPoints > 0);
@@ -206,14 +430,26 @@ function DesertShooter() {
       if (ammo <= 0) return;
       
       setAmmo(prev => prev - 1);
+      playSound('shoot'); // Son de tir
       
-      const bulletGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+      // Bullet plus visible
+      const bulletGeometry = new THREE.SphereGeometry(0.3, 16, 16);
       const bulletMaterial = new THREE.MeshStandardMaterial({ 
         color: 0xffff00,
         emissive: 0xffff00,
-        emissiveIntensity: 0.5
+        emissiveIntensity: 2
       });
       const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
+      
+      // Ajouter un halo lumineux autour de la balle
+      const glowGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+      const glowMaterial = new THREE.MeshBasicMaterial({ 
+        color: 0xffff00,
+        transparent: true,
+        opacity: 0.3
+      });
+      const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+      bullet.add(glow);
       
       const direction = new THREE.Vector3(0, 0, -1);
       direction.applyEuler(new THREE.Euler(cameraAngle.vertical, cameraAngle.horizontal, 0, 'YXZ'));
@@ -277,6 +513,7 @@ function DesertShooter() {
 
     // Touch controls for mobile
     let touchStartPos = { x: 0, y: 0 };
+    let lookTouchStart = { x: 0, y: 0 };
     let lookTouchId = null;
     let moveTouchId = null;
 
@@ -284,12 +521,15 @@ function DesertShooter() {
       Array.from(e.changedTouches).forEach(touch => {
         const x = touch.clientX;
         if (x < window.innerWidth / 2) {
+          // Left side - movement joystick
           moveTouchId = touch.identifier;
           touchStartPos = { x: touch.clientX, y: touch.clientY };
           setJoystickActive(true);
           setJoystickPos({ x: touch.clientX, y: touch.clientY });
         } else {
+          // Right side - look/aim control
           lookTouchId = touch.identifier;
+          lookTouchStart = { x: touch.clientX, y: touch.clientY };
         }
       });
     };
@@ -305,10 +545,17 @@ function DesertShooter() {
             y: Math.max(-1, Math.min(1, deltaY / 50))
           };
         } else if (touch.identifier === lookTouchId) {
-          touchControls.look = {
-            x: touch.clientX,
-            y: touch.clientY
-          };
+          // Calculate camera rotation from touch movement
+          const deltaX = touch.clientX - lookTouchStart.x;
+          const deltaY = touch.clientY - lookTouchStart.y;
+          
+          // Update camera angles based on touch drag
+          cameraAngle.horizontal -= deltaX * 0.005;
+          cameraAngle.vertical -= deltaY * 0.005;
+          cameraAngle.vertical = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, cameraAngle.vertical));
+          
+          // Update start position for continuous dragging
+          lookTouchStart = { x: touch.clientX, y: touch.clientY };
         }
       });
     };
@@ -321,6 +568,7 @@ function DesertShooter() {
           setJoystickActive(false);
         } else if (touch.identifier === lookTouchId) {
           lookTouchId = null;
+          // Shoot when releasing right side
           shootBullet();
         }
       });
@@ -344,16 +592,11 @@ function DesertShooter() {
         cameraAngle.vertical = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, cameraAngle.vertical));
         mouseMovement.x = 0;
         mouseMovement.y = 0;
-      } else {
-        if (lookTouchId !== null) {
-          cameraAngle.horizontal += touchControls.look.x * 0.0001;
-          cameraAngle.vertical += touchControls.look.y * 0.0001;
-          cameraAngle.vertical = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, cameraAngle.vertical));
-        }
       }
+      // La rotation mobile est maintenant gérée dans onTouchMove
 
       // Player movement
-      const moveSpeed = 0.15;
+      const moveSpeed = 0.25; // Augmenté de 0.15 à 0.25 pour être plus rapide que les ennemis
       const rotationSpeed = 0.05; // Vitesse de rotation
       const inputVector = new THREE.Vector3();
 
@@ -431,9 +674,11 @@ function DesertShooter() {
           enemy.userData.lastShot = Date.now();
           // Chance to damage player
           if (Math.random() > 0.6) { // Chance réduite de toucher
+            playSound('damage'); // Son de dégâts
             setHealth(prev => {
               const newHealth = Math.max(0, prev - 5); // Dégâts réduits de 10 à 5
               if (newHealth === 0) {
+                playSound('gameOver'); // Son de game over
                 setTimeout(() => setGameState('gameOver'), 100);
               }
               return newHealth;
@@ -443,9 +688,11 @@ function DesertShooter() {
 
         // Check collision with player
         if (distToPlayer < 2) {
+          playSound('damage'); // Son de dégâts
           setHealth(prev => {
             const newHealth = Math.max(0, prev - 3); // Dégâts de collision réduits de 5 à 3
             if (newHealth === 0) {
+              playSound('gameOver'); // Son de game over
               setTimeout(() => setGameState('gameOver'), 100);
             }
             return newHealth;
@@ -468,10 +715,12 @@ function DesertShooter() {
           if (bullet.position.distanceTo(enemies[i].position) < 2) {
             enemies[i].userData.health -= 50;
             createParticles(bullet.position, 0xff0000);
+            playSound('hit'); // Son d'impact
             scene.remove(bullet);
 
             if (enemies[i].userData.health <= 0) {
               createParticles(enemies[i].position, 0xff4500, 25);
+              playSound('kill'); // Son d'élimination
               scene.remove(enemies[i]);
               enemies.splice(i, 1);
               setKills(prev => prev + 1);
@@ -506,6 +755,7 @@ function DesertShooter() {
         currentEnemies = currentWave * 3 + 2;
         setAmmo(30);
         setHealth(prev => Math.min(150, prev + 30)); // Régénération augmentée
+        playSound('waveComplete'); // Son de vague complétée
         
         for (let i = 0; i < currentEnemies; i++) {
           setTimeout(() => createEnemy(), i * 500);
@@ -513,14 +763,19 @@ function DesertShooter() {
       }
 
       // Ammo reload
-      if ((keys['KeyR'] || ammo === 0) && Date.now() % 2000 < 100) {
+      if (keys['KeyR'] && ammo < 30) {
         setAmmo(30);
+        playSound('reload'); // Son de rechargement
+        keys['KeyR'] = false; // Empêcher le spam
       }
 
       renderer.render(scene, camera);
     };
 
-    animate();
+    const animationId = requestAnimationFrame(function gameLoop() {
+      animate();
+      requestAnimationFrame(gameLoop);
+    });
 
     // Window resize
     const onResize = () => {
@@ -532,7 +787,16 @@ function DesertShooter() {
 
     // Cleanup
     return () => {
-      cancelAnimationFrame(animate);
+      cancelAnimationFrame(animationId);
+      
+      // Nettoyer TOUS les objets de la scène
+      enemies.forEach(enemy => scene.remove(enemy));
+      bullets.forEach(bullet => scene.remove(bullet));
+      particles.forEach(particle => scene.remove(particle));
+      enemies = [];
+      bullets = [];
+      particles = [];
+      
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('mousemove', onMouseMove);
@@ -553,6 +817,13 @@ function DesertShooter() {
     setHealth(150); // Santé initiale à 150
     setAmmo(30);
     setEnemiesRemaining(0);
+    
+    // Démarrer la musique d'ambiance
+    if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+      audioContextRef.current.resume();
+    }
+    setTimeout(() => playAmbientMusic(), 100);
+    playSound('waveComplete'); // Son de début
   };
 
   const pauseGame = () => {
@@ -650,8 +921,9 @@ function DesertShooter() {
               </div>
             ) : (
               <div style={{ fontSize: '1rem', lineHeight: '1.8', opacity: 0.85 }}>
-                <p>📱 <strong>Gauche</strong> : Joystick de déplacement</p>
-                <p>📱 <strong>Droite</strong> : Viser et tirer</p>
+                <p>📱 <strong>Gauche</strong> : Joystick - Déplacer</p>
+                <p>📱 <strong>Droite</strong> : Glisser pour viser, relâcher pour tirer</p>
+                <p>🔄 <strong>Jouez en mode paysage</strong> pour une meilleure expérience</p>
               </div>
             )}
           </div>
@@ -820,51 +1092,110 @@ function DesertShooter() {
             ⏸ PAUSE
           </button>
 
+          {/* Bouton Son */}
+          <button
+            onClick={() => {
+              setSoundEnabled(!soundEnabled);
+              playSound('reload');
+            }}
+            style={{
+              position: 'absolute',
+              bottom: '20px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              fontSize: '1.2rem',
+              padding: '12px 24px',
+              background: soundEnabled ? 'rgba(0,200,0,0.3)' : 'rgba(200,0,0,0.3)',
+              color: '#f4d4a8',
+              border: `2px solid ${soundEnabled ? 'rgba(0, 255, 0, 0.5)' : 'rgba(255, 0, 0, 0.5)'}`,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontFamily: '"Teko", sans-serif',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '2px',
+              transition: 'all 0.3s ease',
+              zIndex: 1000
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'translateX(-50%) scale(1.05)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'translateX(-50%) scale(1)';
+            }}
+          >
+            {soundEnabled ? '🔊 SON ACTIVÉ' : '🔇 SON DÉSACTIVÉ'}
+          </button>
+
           {/* Mobile Controls */}
           {isMobile && (
             <>
-              {/* Movement Joystick */}
+              {/* Movement Joystick - plus bas et à gauche */}
               <div style={{
                 position: 'absolute',
-                bottom: '80px',
-                left: '80px',
-                width: '120px',
-                height: '120px',
+                bottom: '40px',
+                left: '100px',
+                width: '140px',
+                height: '140px',
                 borderRadius: '50%',
                 background: 'rgba(0,0,0,0.4)',
                 border: '3px solid rgba(255, 140, 0, 0.5)',
                 display: 'flex',
                 justifyContent: 'center',
-                alignItems: 'center'
+                alignItems: 'center',
+                zIndex: 1000
               }}>
                 {joystickActive && (
                   <div style={{
-                    width: '50px',
-                    height: '50px',
+                    width: '60px',
+                    height: '60px',
                     borderRadius: '50%',
                     background: 'rgba(255, 140, 0, 0.7)',
                     boxShadow: '0 0 20px rgba(255, 140, 0, 0.8)'
                   }} />
                 )}
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-30px',
+                  fontSize: '0.8rem',
+                  color: '#f4d4a8',
+                  textAlign: 'center',
+                  fontFamily: '"Rajdhani", sans-serif',
+                  textShadow: '2px 2px 4px rgba(0,0,0,0.8)'
+                }}>
+                  DÉPLACER
+                </div>
               </div>
 
-              {/* Shoot indicator */}
+              {/* Aim/Shoot area - plus bas et à droite */}
               <div style={{
                 position: 'absolute',
-                bottom: '80px',
-                right: '80px',
-                width: '100px',
-                height: '100px',
+                bottom: '40px',
+                right: '100px',
+                width: '140px',
+                height: '140px',
                 borderRadius: '50%',
-                background: 'rgba(255, 69, 0, 0.4)',
+                background: 'rgba(255, 69, 0, 0.3)',
                 border: '3px solid rgba(255, 69, 0, 0.7)',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
-                fontSize: '2rem',
-                color: '#fff'
+                fontSize: '3rem',
+                color: '#fff',
+                zIndex: 1000
               }}>
                 🎯
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-30px',
+                  fontSize: '0.8rem',
+                  color: '#f4d4a8',
+                  textAlign: 'center',
+                  fontFamily: '"Rajdhani", sans-serif',
+                  textShadow: '2px 2px 4px rgba(0,0,0,0.8)'
+                }}>
+                  VISER / TIRER
+                </div>
               </div>
             </>
           )}
