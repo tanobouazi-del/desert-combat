@@ -1,0 +1,27 @@
+{
+  "name": "Desert Combat - Jeu de Tir 3D",
+  "short_name": "Desert Combat",
+  "description": "Jeu de tir arcade à la troisième personne dans le désert",
+  "start_url": "/index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#2c1810",
+  "background_color": "#2c1810",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "scope": "/",
+  "lang": "fr"
+}
